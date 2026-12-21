@@ -47,19 +47,18 @@
          font-family: Arial, Helvetica, sans-serif; width:var(--w); height:var(--h);
          padding:calc(var(--u) * .8mm); }
   .tag .frame { flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden;
-         border:calc(var(--u) * .35mm) solid #000; border-radius:calc(var(--u) * 1.2mm);
-         padding:calc(var(--u) * 1.2mm) calc(var(--u) * 1.6mm); }
-  .tag .shop { text-align:center; font-weight:800; text-transform:uppercase; white-space:nowrap;
-         font-size:calc(var(--u) * 4.2mm * var(--ss, 1)); line-height:1.15;
-         padding-bottom:calc(var(--u) * .7mm); border-bottom:calc(var(--u) * .3mm) solid #000; margin-bottom:calc(var(--u) * .9mm); }
-  .tag .row { display:grid; grid-template-columns:calc(var(--u) * 12mm) minmax(0, 1fr); align-items:baseline;
-         font-size:calc(var(--u) * 3.1mm); line-height:1.25; }
-  .tag .row .k { font-size:calc(var(--u) * 2.6mm); font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
-  .tag .row .v { font-weight:700; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tag .row.price { line-height:1.1; margin-bottom:calc(var(--u) * .5mm); }
-  .tag .row.price .v { font-size:calc(var(--u) * 5.2mm); font-weight:800; }
-  .tag .bc { margin-top:auto; border-top:calc(var(--u) * .3mm) solid #000; padding-top:calc(var(--u) * 1mm);
-         display:flex; flex-direction:column; align-items:center; }
+         border:calc(var(--u) * .4mm) solid #000; border-radius:calc(var(--u) * 2mm);
+         padding:calc(var(--u) * 3mm) calc(var(--u) * 3mm); }
+  .tag .shop { text-align:left; font-weight:900; text-transform:uppercase; white-space:nowrap;
+         font-size:calc(var(--u) * 5.5mm * var(--ss, 1)); line-height:1.1;
+         margin-bottom:calc(var(--u) * 2mm); }
+  .tag .row { display:block; font-size:calc(var(--u) * 3mm); font-weight:600; text-transform:uppercase;
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:2.4; }
+  .tag .row.price { font-size:calc(var(--u) * 3.2mm); font-weight:800; margin-bottom:calc(var(--u) * 1mm); }
+  .tag .row .k { font-weight:800; text-transform:uppercase; }
+  .tag .row .v { font-weight:600; text-transform:uppercase; }
+  .tag .row .lower { font-weight:600; text-transform:none; }
+  .tag .bc { margin-top:auto; display:flex; flex-direction:column; align-items:center; }
   .tag .bc svg { height:calc(var(--u) * 5.5mm); width:calc(var(--u) * 28mm); max-width:100%; display:block; }
   .tag .bc .num { text-align:center; font-family:"Courier New", monospace; font-size:calc(var(--u) * 2.4mm); letter-spacing:.14em; line-height:1.15; }
 
@@ -91,18 +90,18 @@
       <div class="grid">
         <div class="full"><label for="typeName">Dress type name (shown on the tab only)</label><input id="typeName" autocomplete="off"></div>
         <div><label for="price">Price</label><input id="price" inputmode="decimal" autocomplete="off" placeholder="4990"></div>
-        <div><label for="cost">Cost (leave empty to hide)</label><input id="cost" inputmode="decimal" autocomplete="off" placeholder="3200"></div>
+        <div><label for="cost">Cost code (leave empty to hide)</label><input id="cost" autocomplete="off" placeholder="axby"></div>
         <div class="full"><label for="brand">Brand</label><input id="brand" list="brands" autocomplete="off" placeholder="FABLE"><datalist id="brands"></datalist></div>
         <div class="full"><label for="size">Size (tap the sizes to choose, or type your own)</label>
           <div class="chips" id="sizeChips"></div>
           <input id="size" autocomplete="off" placeholder="M-2XL" style="margin-top:8px"></div>
         <div class="full"><label for="preset">Sticker size for this dress type</label>
           <select id="preset">
-            <option value="50x30">50 x 30 mm (small)</option>
-            <option value="60x40">60 x 40 mm</option>
-            <option value="60x45">60 x 45 mm</option>
-            <option value="70x50">70 x 50 mm</option>
-            <option value="80x50">80 x 50 mm (large)</option>
+            <option value="45x65">45 x 65 mm (small portrait)</option>
+            <option value="50x75">50 x 75 mm (portrait)</option>
+            <option value="55x85">55 x 85 mm (large portrait)</option>
+            <option value="60x45">60 x 45 mm (landscape)</option>
+            <option value="80x50">80 x 50 mm (wide)</option>
             <option value="custom">Custom (type below)</option>
           </select></div>
         <div><label for="w">Sticker width (mm)</label><input id="w" type="number" min="20" max="200" step="1"></div>
@@ -173,15 +172,15 @@
 
   // ---------- state ----------
   var state = {
-    shop: "GOOD FIT", currency: "Rs.", w: 60, h: 45, copies: 10, layout: "a4",
+    shop: "GOOD FIT", currency: "Rs.", w: 50, h: 75, copies: 10, layout: "a4",
     current: "t1",
-    types: [{ id: "t1", name: "Jacket", price: "4990", cost: "", size: "M-2XL", brand: "FABLE", w: 60, h: 45 }]
+    types: [{ id: "t1", name: "Jacket", price: "4990", cost: "", size: "M-2XL", brand: "FABLE", w: 50, h: 75 }]
   };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
     if (saved && saved.types && saved.types.length) state = Object.assign(state, saved);
   } catch (e) {}
-  state.types.forEach(function (t) { if (!t.w) t.w = +state.w || 60; if (!t.h) t.h = +state.h || 45; });
+  state.types.forEach(function (t) { if (!t.w) t.w = +state.w || 50; if (!t.h) t.h = +state.h || 75; });
   function save() {
     var el = document.getElementById("saved");
     try { localStorage.setItem(KEY, JSON.stringify(state)); if (el) { el.className = "saved"; el.textContent = "Saved \u2713"; } }
@@ -215,7 +214,7 @@
     var c = String(state.currency || "").trim();
     return /^\d+(\.\d+)?$/.test(v) ? (c ? c + " " : "") + v + "/=" : v;
   }
-  function fmtDate(iso) { var p = String(iso).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+  function fmtDate(iso) { var p = String(iso).split("-"); return p.length === 3 ? p[2] + p[1] + p[0].slice(2) : iso; }
 
   // ---------- EAN-13 barcode ----------
   var L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
@@ -247,11 +246,13 @@
   // ---------- sticker markup ----------
   function linesFor(t) {
     var out = [], p = money(t.price), c = money(t.cost);
-    if (p) out.push({ k: "Price", v: p, price: true });
-    if (String(t.size).trim()) out.push({ k: "Size", v: t.size });
-    if (String(t.brand).trim()) out.push({ k: "Brand", v: t.brand });
-    if (c) out.push({ k: "Cost", v: c });
-    out.push({ k: "Date", v: fmtDate(dateISO) });
+    if (p) out.push({ k: "Price", v: p, price: true, showKey: true });
+    if (String(t.brand).trim()) out.push({ k: "Brand", v: t.brand, showKey: false });
+    var hasC = c && String(c).trim(), hasS = String(t.size).trim();
+    if (hasC && hasS) out.push({ k: "CostSize", v: c + "  #  " + t.size, cost: c, size: t.size, combined: true, showKey: false });
+    else if (hasC) out.push({ k: "Cost", v: c, showKey: false });
+    else if (hasS) out.push({ k: "Size", v: t.size, showKey: false });
+    out.push({ k: "Code", v: fmtDate(dateISO), showKey: false });
     return out;
   }
   var FAM = " Arial, Helvetica, sans-serif";
@@ -265,47 +266,60 @@
   }
   // Draw one sticker onto a canvas (8 pixels per mm, about 203 dpi) for saving as an image
   function tagCanvas(t, code) {
-    var S = 8, TW = t.w || 60, TH = t.h || 45, u = Math.min(TW / 60, TH / 45);
+    var S = 8, TW = t.w || 60, TH = t.h || 45, u = (TW / 60 + TH / 45) / 2;
     var mm = function (x) { return x * u * S; };
     var cv = document.createElement("canvas");
     cv.width = Math.round(TW * S); cv.height = Math.round(TH * S);
     var g = cv.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
     g.fillStyle = "#000"; g.strokeStyle = "#000";
-    // frame
-    var lw = mm(0.35), fx = mm(0.8) + lw / 2, fy = fx, fw = cv.width - 2 * fx, fh = cv.height - 2 * fy, r = mm(1.2);
+    // border frame
+    var lw = mm(0.4), fx = mm(0.8) + lw / 2, fy = fx, fw = cv.width - 2 * fx, fh = cv.height - 2 * fy, r = mm(2);
     g.lineWidth = lw; g.beginPath();
     g.moveTo(fx + r, fy); g.lineTo(fx + fw - r, fy); g.arcTo(fx + fw, fy, fx + fw, fy + r, r);
     g.lineTo(fx + fw, fy + fh - r); g.arcTo(fx + fw, fy + fh, fx + fw - r, fy + fh, r);
     g.lineTo(fx + r, fy + fh); g.arcTo(fx, fy + fh, fx, fy + fh - r, r);
     g.lineTo(fx, fy + r); g.arcTo(fx, fy, fx + r, fy, r); g.closePath(); g.stroke();
-    var x0 = mm(2.75), x1 = cv.width - mm(2.75), y = mm(2.35), cx = cv.width / 2;
-    // shop name, centred, then a rule
-    var ss = shopScale(state.shop, TW, u), sf = mm(4.2) * ss;
-    g.font = "800 " + sf + "px" + FAM; g.textAlign = "center"; g.textBaseline = "middle";
-    if (!/^800/.test(g.font)) g.font = "bold " + sf + "px" + FAM;
-    g.fillText(String(state.shop).toUpperCase(), cx, y + mm(4.2 * 1.15) / 2);
-    y += mm(4.2 * 1.15 + 0.7);
-    g.fillRect(x0, y, x1 - x0, mm(0.3)); y += mm(0.3 + 0.9);
+    var x0 = mm(4), x1 = cv.width - mm(4), y = mm(4), cx = cv.width / 2;
+    // shop name, left-aligned, large
+    var ss = shopScale(state.shop, TW, u), sf = mm(5.5) * ss;
+    g.font = "900 " + sf + "px" + FAM; g.textAlign = "left"; g.textBaseline = "alphabetic";
+    if (!/^900/.test(g.font)) g.font = "bold " + sf + "px" + FAM;
+    g.fillText(String(state.shop).toUpperCase(), x0, y + sf);
+    y += sf * 1.1 + mm(2);
     // label / value rows, values lined up in one column
     var vx = x0 + mm(12);
     g.textAlign = "left"; g.textBaseline = "alphabetic";
+    if ("letterSpacing" in g) g.letterSpacing = "0px";
     linesFor(t).forEach(function (l) {
-      var vf = mm(l.price ? 5.2 : 3.1), rh = mm((l.price ? 5.2 * 1.1 : 3.1 * 1.25)), base = y + rh / 2 + vf * 0.36;
-      g.font = "bold " + mm(2.6) + "px" + FAM;
-      if ("letterSpacing" in g) g.letterSpacing = (mm(2.6) * 0.06) + "px";
-      g.fillText(l.k.toUpperCase(), x0, base);
-      if ("letterSpacing" in g) g.letterSpacing = "0px";
-      var str = String(l.v).toUpperCase(), f = vf, wt = l.price ? "800 " : "bold ";
-      g.font = wt + f + "px" + FAM;
-      while (g.measureText(str).width > x1 - vx && f > 6) { f -= 1; g.font = wt + f + "px" + FAM; }
-      g.fillText(str, vx, base);
-      y += rh + (l.price ? mm(0.5) : 0);
+      var fs = mm(l.price ? 3.2 : 3), rh = fs * (l.price ? 2.8 : 2.4);
+      var base = y + fs;
+      var wt = l.price ? "800 " : "600 ";
+      g.font = wt + fs + "px" + FAM;
+      if (l.combined) {
+        var costStr = String(l.cost), sizeStr = "  #  " + String(l.size).toUpperCase();
+        g.font = wt + fs + "px" + FAM;
+        var costW = g.measureText(costStr).width;
+        g.fillText(costStr, x0, base);
+        g.fillText(sizeStr, x0 + costW, base);
+      } else if (l.showKey) {
+        var label = l.k.toUpperCase() + ": ", val = String(l.v).toUpperCase();
+        var labelW = g.measureText(label).width;
+        g.font = "800 " + fs + "px" + FAM; g.fillText(label, x0, base);
+        g.font = wt + fs + "px" + FAM;
+        var f = fs;
+        while (g.measureText(val).width > x1 - x0 - labelW && f > 6) { f -= 1; g.font = wt + f + "px" + FAM; }
+        g.fillText(val, x0 + labelW, base);
+      } else {
+        var str = String(l.v).toUpperCase(), f = fs;
+        while (g.measureText(str).width > x1 - x0 && f > 6) { f -= 1; g.font = wt + f + "px" + FAM; }
+        g.fillText(str, x0, base);
+      }
+      y += rh;
     });
     // barcode block pinned to the bottom
     var b = ean13(code), d = b.digits, numPx = mm(2.4), numH = numPx * 1.15, bcH = mm(5.5), bcW = mm(28);
-    var bottom = cv.height - mm(2.35), numTop = bottom - numH, barTop = numTop - bcH, ruleY = barTop - mm(1) - mm(0.3);
-    g.fillRect(x0, ruleY, x1 - x0, mm(0.3));
+    var bottom = cv.height - mm(2.35), numTop = bottom - numH, barTop = numTop - bcH;
     var barX = (cv.width - bcW) / 2, mw = bcW / 95;
     for (var i = 0; i < b.bits.length; i++) if (b.bits[i] === "1") g.fillRect(barX + i * mw, barTop, Math.ceil(mw * 100) / 100 + 0.3, bcH);
     g.font = "normal " + numPx + "px 'Courier New', monospace";
@@ -316,11 +330,13 @@
   }
   function tagHTML(t, code, scale) {
     scale = scale || 1;
-    var TW = t.w || 60, TH = t.h || 45, ub = Math.min(TW / 60, TH / 45);
+    var TW = t.w || 60, TH = t.h || 45, ub = (TW / 60 + TH / 45) / 2;
     var w = TW * scale, h = TH * scale, u = ub * scale;
     var b = ean13(code), d = b.digits;
     var rows = linesFor(t).map(function (l) {
-      return '<div class="row' + (l.price ? " price" : "") + '"><span class="k">' + esc(l.k) + '</span><span class="v">' + esc(l.v) + "</span></div>";
+      if (l.combined) return '<div class="row"><span class="lower">' + esc(l.cost) + '</span><span class="v">  #  ' + esc(l.size) + "</span></div>";
+      if (l.showKey) return '<div class="row' + (l.price ? " price" : "") + '"><span class="k">' + esc(l.k) + ': </span><span class="v">' + esc(l.v) + "</span></div>";
+      return '<div class="row">' + esc(l.v) + "</div>";
     }).join("");
     return '<div class="tag" style="--w:' + w + "mm;--h:" + h + "mm;--u:" + u.toFixed(3) + ";--ss:" + shopScale(state.shop, TW, ub).toFixed(3) + '"><div class="frame">' +
       '<div class="shop">' + esc(state.shop) + "</div>" + rows +
