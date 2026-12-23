@@ -41,33 +41,30 @@
   .hint { font-size:12px; color:var(--muted); margin-top:4px; }
   .preview-wrap { display:flex; flex-direction:column; gap:12px; align-items:flex-start; }
   .preview-box { background:repeating-conic-gradient(#eceef1 0 25%, #f7f8fa 0 50%) 0 0 / 16px 16px; padding:24px; border-radius:12px; border:1px solid var(--line); max-width:100%; overflow:auto; }
-  .preview-box .tag { box-shadow:0 2px 10px rgba(0,0,0,.18); }
+  .preview-box .tag { box-shadow:0 2px 10px rgba(0,0,0,.18); height:auto !important; }
 
   /* ---------- The sticker itself ---------- */
   .tag { background:#fff; color:#000; display:flex; overflow:hidden;
          font-family: Arial, Helvetica, sans-serif; width:var(--w); height:var(--h);
          padding:calc(var(--u) * .8mm); }
   .tag .frame { flex:1; min-width:0; display:flex; flex-direction:column; overflow:hidden;
-         border:calc(var(--u) * .4mm) solid #000; border-radius:calc(var(--u) * 2mm);
          padding:calc(var(--u) * 3mm) calc(var(--u) * 3mm); }
   .tag .shop { text-align:left; font-weight:900; text-transform:uppercase; white-space:nowrap;
          font-size:calc(var(--u) * 5.5mm * var(--ss, 1)); line-height:1.1;
          margin-bottom:calc(var(--u) * 1.5mm); }
   .tag .row { display:block; font-size:calc(var(--u) * 3mm); font-weight:600; text-transform:uppercase;
-         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.9; }
-  .tag .row.price { font-size:calc(var(--u) * 3.2mm); font-weight:800; margin-bottom:calc(var(--u) * .5mm); }
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.5; }
+  .tag .row.price { font-size:calc(var(--u) * 3.2mm); font-weight:800; }
   .tag .row .k { font-weight:800; text-transform:uppercase; }
   .tag .row .v { font-weight:600; text-transform:uppercase; }
   .tag .row .lower { font-weight:600; text-transform:none; }
-  .tag .bottom { margin-top:auto; display:flex; flex-direction:column; align-items:center; width:100%; }
-  .tag .mkt { font-size:calc(var(--u) * 2mm); line-height:1.45; text-align:center; width:100%; margin-bottom:calc(var(--u) * 1mm); color:#222; }
+  .tag .tag-hr { border:0; border-top:calc(var(--u) * .35mm) solid #000; width:100%; margin:calc(var(--u) * 2mm) 0 calc(var(--u) * 1.2mm); }
+  .tag .bottom { width:100%; }
+  .tag .mkt { white-space:pre-line; font-size:calc(var(--u) * 1.4mm); line-height:1.5; text-align:center;
+         width:100%; margin-bottom:calc(var(--u) * 1mm); color:#333; }
   .tag .bc { display:flex; flex-direction:column; align-items:center; cursor:pointer; }
   .tag .bc svg { height:calc(var(--u) * 5.5mm); width:calc(var(--u) * 28mm); max-width:100%; display:block; }
   .tag .bc .num { text-align:center; font-family:"Courier New", monospace; font-size:calc(var(--u) * 2.4mm); letter-spacing:.14em; line-height:1.15; }
-  .tag .bc-off { height:calc(var(--u) * 7.5mm); display:flex; align-items:center; justify-content:center;
-         width:calc(var(--u) * 28mm); border:calc(var(--u) * .3mm) dashed #ccc;
-         border-radius:calc(var(--u) * 1mm); cursor:pointer; }
-  .tag .bc-off-hint { font-size:calc(var(--u) * 2mm); color:#bbb; }
 
   /* ---------- Print ---------- */
   @media screen { #sheet { display:none; } }
@@ -75,7 +72,7 @@
     html, body { background:#fff; margin:0; }
     header, .app, .note { display:none !important; }
     #sheet { display:flex; flex-wrap:wrap; gap:2mm; align-content:flex-start; }
-    #sheet .tag { outline:.2mm dashed #888; outline-offset:.5mm; break-inside:avoid; }
+    #sheet .tag { outline:.2mm dashed #888; outline-offset:.5mm; break-inside:avoid; height:auto !important; }
     #sheet.roll { display:block; }
     #sheet.roll .tag { outline:none; break-after:page; page-break-after:always; }
     #sheet.roll .tag:last-child { break-after:auto; page-break-after:auto; }
@@ -105,7 +102,8 @@
         <div class="full"><label for="preset">Sticker size for this dress type</label>
           <select id="preset">
             <option value="45x65">45 x 65 mm (small portrait)</option>
-            <option value="50x75">50 x 75 mm (portrait)</option>
+            <option value="50x60">50 x 60 mm (portrait)</option>
+            <option value="50x75">50 x 75 mm (tall portrait)</option>
             <option value="55x85">55 x 85 mm (large portrait)</option>
             <option value="60x45">60 x 45 mm (landscape)</option>
             <option value="80x50">80 x 50 mm (wide)</option>
@@ -128,12 +126,12 @@
           <textarea id="marketingText" rows="3" autocomplete="off"></textarea>
         </div>
         <div class="full">
-          <label for="barcode">Barcode number (tap the barcode area on the sticker to show/hide)</label>
+          <label for="barcode">Barcode number</label>
           <div class="row">
             <div><input id="barcode" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="automatic"></div>
-            <button type="button" id="newCode">New barcode</button>
+            <button type="button" id="newCode">New</button>
+            <button type="button" id="bcToggleBtn"></button>
           </div>
-          <div class="hint">Barcode is hidden by default. Tap the sticker preview to toggle it on or off.</div>
         </div>
       </div>
     </div>
@@ -186,11 +184,11 @@
 
   // ---------- state ----------
   var state = {
-    shop: "GOOD FIT", currency: "Rs.", w: 50, h: 75, copies: 10, layout: "a4",
+    shop: "GOOD FIT", currency: "Rs.", w: 50, h: 60, copies: 10, layout: "a4",
     showBarcode: false,
     marketingText: DEFAULT_MKT,
     current: "t1",
-    types: [{ id: "t1", name: "Jacket", price: "4990", cost: "", size: "M-2XL", brand: "FABLE", w: 50, h: 75 }]
+    types: [{ id: "t1", name: "Jacket", price: "4990", cost: "", size: "M-2XL", brand: "FABLE", w: 50, h: 60 }]
   };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -200,7 +198,11 @@
       if (state.marketingText === undefined) state.marketingText = DEFAULT_MKT;
     }
   } catch (e) {}
-  state.types.forEach(function (t) { if (!t.w) t.w = +state.w || 50; if (!t.h) t.h = +state.h || 75; });
+  state.types.forEach(function (t) {
+    if (!t.w) t.w = +state.w || 50;
+    if (!t.h) t.h = +state.h || 60;
+    if (t.h === 75 && t.w === 50) t.h = 60;
+  });
   function save() {
     var el = document.getElementById("saved");
     try { localStorage.setItem(KEY, JSON.stringify(state)); if (el) { el.className = "saved"; el.textContent = "Saved ✓"; } }
@@ -264,11 +266,17 @@
   }
 
   // ---------- barcode toggle ----------
+  function updateBCBtn() {
+    var btn = $("bcToggleBtn");
+    if (btn) btn.textContent = state.showBarcode ? "Hide barcode" : "Show barcode";
+  }
   window.toggleBC = function () {
     state.showBarcode = !state.showBarcode;
+    updateBCBtn();
     renderPreview();
     save();
   };
+  $("bcToggleBtn").addEventListener("click", window.toggleBC);
 
   // ---------- sticker markup ----------
   function linesFor(t) {
@@ -300,13 +308,7 @@
     var g = cv.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
     g.fillStyle = "#000"; g.strokeStyle = "#000";
-    // border frame
-    var lw = mm(0.4), fx = mm(0.8) + lw / 2, fy = fx, fw = cv.width - 2 * fx, fh = cv.height - 2 * fy, r = mm(2);
-    g.lineWidth = lw; g.beginPath();
-    g.moveTo(fx + r, fy); g.lineTo(fx + fw - r, fy); g.arcTo(fx + fw, fy, fx + fw, fy + r, r);
-    g.lineTo(fx + fw, fy + fh - r); g.arcTo(fx + fw, fy + fh, fx + fw - r, fy + fh, r);
-    g.lineTo(fx + r, fy + fh); g.arcTo(fx, fy + fh, fx, fy + fh - r, r);
-    g.lineTo(fx, fy + r); g.arcTo(fx, fy, fx + r, fy, r); g.closePath(); g.stroke();
+    var lw = mm(0.35);
     var x0 = mm(4), x1 = cv.width - mm(4), y = mm(4), cx = cv.width / 2;
     // shop name
     var ss = shopScale(state.shop, TW, u), sf = mm(5.5) * ss;
@@ -319,7 +321,7 @@
     g.textAlign = "left"; g.textBaseline = "alphabetic";
     if ("letterSpacing" in g) g.letterSpacing = "0px";
     linesFor(t).forEach(function (l) {
-      var fs = mm(l.price ? 3.2 : 3), rh = fs * (l.price ? 2.4 : 1.9);
+      var fs = mm(l.price ? 3.2 : 3), rh = fs * (l.price ? 1.8 : 1.5);
       var base = y + fs;
       var wt = l.price ? "800 " : "600 ";
       g.font = wt + fs + "px" + FAM;
@@ -344,40 +346,47 @@
       y += rh;
     });
 
-    // bottom: marketing text + barcode (positioned from the bottom up)
+    // bottom: hr + marketing text + barcode, stacked after rows
     var mktLines = (state.marketingText || "").split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l; });
-    var mktFs = mm(2), mktLH = mktFs * 1.45;
-    var mktBlockH = mktLines.length > 0 ? mktLines.length * mktLH : 0;
-    var numPx = mm(2.4), numH = numPx * 1.15, bcSvgH = mm(5.5), bcW = mm(28);
-    var bcBlockH = state.showBarcode ? bcSvgH + numH + mm(0.5) : 0;
-    var bottomEdge = cv.height - mm(2.35);
+    var mktFs = mm(1.4), mktLH = mktFs * 1.5;
 
-    // draw marketing text above barcode
+    // hr line
+    y += mm(2);
+    g.lineWidth = mm(0.35); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    y += mm(1.2);
+
+    // marketing text — clamp each line to inner width so it never overflows
+    var mktW = x1 - x0;
     if (mktLines.length > 0) {
-      var mktTop = bottomEdge - bcBlockH - (bcBlockH > 0 ? mm(1) : 0) - mktBlockH;
       g.font = "normal " + mktFs + "px" + FAM;
-      g.textAlign = "center";
-      g.textBaseline = "top";
-      g.fillStyle = "#222";
-      mktLines.forEach(function (line, idx) {
-        g.fillText(line, cx, mktTop + idx * mktLH);
-      });
+      g.textAlign = "center"; g.textBaseline = "top"; g.fillStyle = "#333";
+      mktLines.forEach(function (line, idx) { g.fillText(line, cx, y + idx * mktLH, mktW); });
       g.fillStyle = "#000";
+      y += mktLines.length * mktLH + mm(1);
     }
 
-    // draw barcode only if toggled on
+    // barcode
     if (state.showBarcode) {
       var b = ean13(code), d = b.digits;
-      var numTop = bottomEdge - numH;
-      var barTop = numTop - bcSvgH - mm(0.5);
+      var bcSvgH = mm(5.5), bcW = mm(28), numPx = mm(2.4), numH = numPx * 1.15;
       var barX = (cv.width - bcW) / 2, mw = bcW / 95;
       for (var i = 0; i < b.bits.length; i++) {
-        if (b.bits[i] === "1") g.fillRect(barX + i * mw, barTop, Math.ceil(mw * 100) / 100 + 0.3, bcSvgH);
+        if (b.bits[i] === "1") g.fillRect(barX + i * mw, y, Math.ceil(mw * 100) / 100 + 0.3, bcSvgH);
       }
       g.font = "normal " + numPx + "px 'Courier New', monospace";
       if ("letterSpacing" in g) g.letterSpacing = (numPx * 0.14) + "px";
       g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(d[0] + " " + d.slice(1, 7) + " " + d.slice(7), cx, numTop + numH / 2);
+      g.fillText(d[0] + " " + d.slice(1, 7) + " " + d.slice(7), cx, y + bcSvgH + numH / 2);
+      y += bcSvgH + numH + mm(1);
+    }
+
+    // crop canvas to actual content height — no empty space at bottom
+    var finalH = Math.round(y + mm(3));
+    if (finalH < cv.height) {
+      var cropped = document.createElement("canvas");
+      cropped.width = cv.width; cropped.height = finalH;
+      cropped.getContext("2d").drawImage(cv, 0, 0);
+      return cropped;
     }
     return cv;
   }
@@ -396,25 +405,17 @@
     var mktHtml = "";
     var mktTrim = (state.marketingText || "").trim();
     if (mktTrim) {
-      mktHtml = '<div class="mkt">' + esc(mktTrim).replace(/\n/g, '<br>') + '</div>';
+      mktHtml = '<div class="mkt">' + esc(mktTrim) + '</div>';
     }
 
     var bcHtml = "";
-    if (forPrint) {
-      if (state.showBarcode) {
-        bcHtml = '<div class="bc">' + b.svg + '<div class="num">' + d[0] + " " + d.slice(1, 7) + " " + d.slice(7) + "</div></div>";
-      }
-    } else {
-      if (state.showBarcode) {
-        bcHtml = '<div class="bc" onclick="toggleBC()">' + b.svg + '<div class="num">' + d[0] + " " + d.slice(1, 7) + " " + d.slice(7) + "</div></div>";
-      } else {
-        bcHtml = '<div class="bc-off" onclick="toggleBC()"><span class="bc-off-hint">tap for barcode</span></div>';
-      }
+    if (state.showBarcode) {
+      bcHtml = '<div class="bc">' + b.svg + '<div class="num">' + d[0] + " " + d.slice(1, 7) + " " + d.slice(7) + "</div></div>";
     }
 
     return '<div class="tag" style="--w:' + w + "mm;--h:" + h + "mm;--u:" + u.toFixed(3) + ";--ss:" + shopScale(state.shop, TW, ub).toFixed(3) + '"><div class="frame">' +
       '<div class="shop">' + esc(state.shop) + "</div>" + rows +
-      '<div class="bottom">' + mktHtml + bcHtml + '</div>' +
+      '<div class="bottom"><hr class="tag-hr">' + mktHtml + bcHtml + '</div>' +
       "</div></div>";
   }
 
@@ -587,7 +588,7 @@
 
   // ---------- start ----------
   window.addEventListener("resize", renderPreview);
-  loadFields(); renderTabs(); renderPreview();
+  loadFields(); renderTabs(); renderPreview(); updateBCBtn();
 })();
 </script>
 </body>
