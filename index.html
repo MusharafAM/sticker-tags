@@ -22,8 +22,9 @@
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
   .grid .full { grid-column:1 / -1; }
   label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
-  input, select { width:100%; padding:10px 10px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
-  input:focus, select:focus { outline:2px solid #9fd8cc; border-color:var(--accent); }
+  input, select, textarea { width:100%; padding:10px 10px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); font-family:inherit; }
+  textarea { resize:vertical; font-size:14px; line-height:1.5; }
+  input:focus, select:focus, textarea:focus { outline:2px solid #9fd8cc; border-color:var(--accent); }
   .row { display:flex; gap:8px; align-items:flex-end; }
   .row > div { flex:1; }
   button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; padding:9px 12px; }
@@ -51,16 +52,22 @@
          padding:calc(var(--u) * 3mm) calc(var(--u) * 3mm); }
   .tag .shop { text-align:left; font-weight:900; text-transform:uppercase; white-space:nowrap;
          font-size:calc(var(--u) * 5.5mm * var(--ss, 1)); line-height:1.1;
-         margin-bottom:calc(var(--u) * 2mm); }
+         margin-bottom:calc(var(--u) * 1.5mm); }
   .tag .row { display:block; font-size:calc(var(--u) * 3mm); font-weight:600; text-transform:uppercase;
-         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:2.4; }
-  .tag .row.price { font-size:calc(var(--u) * 3.2mm); font-weight:800; margin-bottom:calc(var(--u) * 1mm); }
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.9; }
+  .tag .row.price { font-size:calc(var(--u) * 3.2mm); font-weight:800; margin-bottom:calc(var(--u) * .5mm); }
   .tag .row .k { font-weight:800; text-transform:uppercase; }
   .tag .row .v { font-weight:600; text-transform:uppercase; }
   .tag .row .lower { font-weight:600; text-transform:none; }
-  .tag .bc { margin-top:auto; display:flex; flex-direction:column; align-items:center; }
+  .tag .bottom { margin-top:auto; display:flex; flex-direction:column; align-items:center; width:100%; }
+  .tag .mkt { font-size:calc(var(--u) * 2mm); line-height:1.45; text-align:center; width:100%; margin-bottom:calc(var(--u) * 1mm); color:#222; }
+  .tag .bc { display:flex; flex-direction:column; align-items:center; cursor:pointer; }
   .tag .bc svg { height:calc(var(--u) * 5.5mm); width:calc(var(--u) * 28mm); max-width:100%; display:block; }
   .tag .bc .num { text-align:center; font-family:"Courier New", monospace; font-size:calc(var(--u) * 2.4mm); letter-spacing:.14em; line-height:1.15; }
+  .tag .bc-off { height:calc(var(--u) * 7.5mm); display:flex; align-items:center; justify-content:center;
+         width:calc(var(--u) * 28mm); border:calc(var(--u) * .3mm) dashed #ccc;
+         border-radius:calc(var(--u) * 1mm); cursor:pointer; }
+  .tag .bc-off-hint { font-size:calc(var(--u) * 2mm); color:#bbb; }
 
   /* ---------- Print ---------- */
   @media screen { #sheet { display:none; } }
@@ -79,7 +86,7 @@
 <body>
 <header>
   <h1>Sticker Tag Maker</h1>
-  <p>Pick the dress type, type the details, press Print. The barcode at the bottom is made automatically (it is a display barcode, not a real product code).</p>
+  <p>Pick the dress type, type the details, press Print.</p>
 </header>
 
 <div class="app">
@@ -117,11 +124,16 @@
         <div><label for="currency">Currency text</label><input id="currency" autocomplete="off" placeholder="Rs."></div>
         <div><label for="date">Date</label><input id="date" type="date"></div>
         <div class="full">
-          <label for="barcode">Barcode number (leave empty for automatic, different on every sticker)</label>
+          <label for="marketingText">Marketing text (bottom of tag — one item per line)</label>
+          <textarea id="marketingText" rows="3" autocomplete="off"></textarea>
+        </div>
+        <div class="full">
+          <label for="barcode">Barcode number (tap the barcode area on the sticker to show/hide)</label>
           <div class="row">
             <div><input id="barcode" inputmode="numeric" maxlength="13" autocomplete="off" placeholder="automatic"></div>
             <button type="button" id="newCode">New barcode</button>
           </div>
+          <div class="hint">Barcode is hidden by default. Tap the sticker preview to toggle it on or off.</div>
         </div>
       </div>
     </div>
@@ -170,20 +182,28 @@
   var KEY = "stickerTagMaker.v2";
   var $ = function (id) { return document.getElementById(id); };
 
+  var DEFAULT_MKT = "Marketed by Good Fit Tex and Tailoring\nWe have a good branded product only\n#Puttalam  #0322266361";
+
   // ---------- state ----------
   var state = {
     shop: "GOOD FIT", currency: "Rs.", w: 50, h: 75, copies: 10, layout: "a4",
+    showBarcode: false,
+    marketingText: DEFAULT_MKT,
     current: "t1",
     types: [{ id: "t1", name: "Jacket", price: "4990", cost: "", size: "M-2XL", brand: "FABLE", w: 50, h: 75 }]
   };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (saved && saved.types && saved.types.length) state = Object.assign(state, saved);
+    if (saved && saved.types && saved.types.length) {
+      state = Object.assign(state, saved);
+      if (state.showBarcode === undefined) state.showBarcode = false;
+      if (state.marketingText === undefined) state.marketingText = DEFAULT_MKT;
+    }
   } catch (e) {}
   state.types.forEach(function (t) { if (!t.w) t.w = +state.w || 50; if (!t.h) t.h = +state.h || 75; });
   function save() {
     var el = document.getElementById("saved");
-    try { localStorage.setItem(KEY, JSON.stringify(state)); if (el) { el.className = "saved"; el.textContent = "Saved \u2713"; } }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); if (el) { el.className = "saved"; el.textContent = "Saved ✓"; } }
     catch (e) { if (el) { el.className = "saved bad"; el.textContent = "Not saved (browser is blocking storage)"; } }
     var dl = document.getElementById("brands");
     if (dl) {
@@ -243,6 +263,13 @@
     return (d + randDigits(12)).slice(0, 12);
   }
 
+  // ---------- barcode toggle ----------
+  window.toggleBC = function () {
+    state.showBarcode = !state.showBarcode;
+    renderPreview();
+    save();
+  };
+
   // ---------- sticker markup ----------
   function linesFor(t) {
     var out = [], p = money(t.price), c = money(t.cost);
@@ -257,13 +284,13 @@
   }
   var FAM = " Arial, Helvetica, sans-serif";
   var measure = document.createElement("canvas").getContext("2d");
-  // how much to shrink the shop name so it always fits on one line
   function shopScale(name, TW, u) {
     measure.font = "800 100px" + FAM;
     var need = measure.measureText(String(name).toUpperCase()).width / 100 * 4.2 * u;
     var avail = TW - 2 * 2.75 * u;
     return need > avail && need > 0 ? Math.max(0.4, avail / need) : 1;
   }
+
   // Draw one sticker onto a canvas (8 pixels per mm, about 203 dpi) for saving as an image
   function tagCanvas(t, code) {
     var S = 8, TW = t.w || 60, TH = t.h || 45, u = (TW / 60 + TH / 45) / 2;
@@ -281,24 +308,23 @@
     g.lineTo(fx + r, fy + fh); g.arcTo(fx, fy + fh, fx, fy + fh - r, r);
     g.lineTo(fx, fy + r); g.arcTo(fx, fy, fx + r, fy, r); g.closePath(); g.stroke();
     var x0 = mm(4), x1 = cv.width - mm(4), y = mm(4), cx = cv.width / 2;
-    // shop name, left-aligned, large
+    // shop name
     var ss = shopScale(state.shop, TW, u), sf = mm(5.5) * ss;
     g.font = "900 " + sf + "px" + FAM; g.textAlign = "left"; g.textBaseline = "alphabetic";
     if (!/^900/.test(g.font)) g.font = "bold " + sf + "px" + FAM;
     g.fillText(String(state.shop).toUpperCase(), x0, y + sf);
-    y += sf * 1.1 + mm(2);
-    // label / value rows, values lined up in one column
+    y += sf * 1.1 + mm(1.5);
+    // label rows
     var vx = x0 + mm(12);
     g.textAlign = "left"; g.textBaseline = "alphabetic";
     if ("letterSpacing" in g) g.letterSpacing = "0px";
     linesFor(t).forEach(function (l) {
-      var fs = mm(l.price ? 3.2 : 3), rh = fs * (l.price ? 2.8 : 2.4);
+      var fs = mm(l.price ? 3.2 : 3), rh = fs * (l.price ? 2.4 : 1.9);
       var base = y + fs;
       var wt = l.price ? "800 " : "600 ";
       g.font = wt + fs + "px" + FAM;
       if (l.combined) {
         var costStr = String(l.cost), sizeStr = "  #  " + String(l.size).toUpperCase();
-        g.font = wt + fs + "px" + FAM;
         var costW = g.measureText(costStr).width;
         g.fillText(costStr, x0, base);
         g.fillText(sizeStr, x0 + costW, base);
@@ -317,18 +343,46 @@
       }
       y += rh;
     });
-    // barcode block pinned to the bottom
-    var b = ean13(code), d = b.digits, numPx = mm(2.4), numH = numPx * 1.15, bcH = mm(5.5), bcW = mm(28);
-    var bottom = cv.height - mm(2.35), numTop = bottom - numH, barTop = numTop - bcH;
-    var barX = (cv.width - bcW) / 2, mw = bcW / 95;
-    for (var i = 0; i < b.bits.length; i++) if (b.bits[i] === "1") g.fillRect(barX + i * mw, barTop, Math.ceil(mw * 100) / 100 + 0.3, bcH);
-    g.font = "normal " + numPx + "px 'Courier New', monospace";
-    if ("letterSpacing" in g) g.letterSpacing = (numPx * 0.14) + "px";
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(d[0] + " " + d.slice(1, 7) + " " + d.slice(7), cx, numTop + numH / 2);
+
+    // bottom: marketing text + barcode (positioned from the bottom up)
+    var mktLines = (state.marketingText || "").split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l; });
+    var mktFs = mm(2), mktLH = mktFs * 1.45;
+    var mktBlockH = mktLines.length > 0 ? mktLines.length * mktLH : 0;
+    var numPx = mm(2.4), numH = numPx * 1.15, bcSvgH = mm(5.5), bcW = mm(28);
+    var bcBlockH = state.showBarcode ? bcSvgH + numH + mm(0.5) : 0;
+    var bottomEdge = cv.height - mm(2.35);
+
+    // draw marketing text above barcode
+    if (mktLines.length > 0) {
+      var mktTop = bottomEdge - bcBlockH - (bcBlockH > 0 ? mm(1) : 0) - mktBlockH;
+      g.font = "normal " + mktFs + "px" + FAM;
+      g.textAlign = "center";
+      g.textBaseline = "top";
+      g.fillStyle = "#222";
+      mktLines.forEach(function (line, idx) {
+        g.fillText(line, cx, mktTop + idx * mktLH);
+      });
+      g.fillStyle = "#000";
+    }
+
+    // draw barcode only if toggled on
+    if (state.showBarcode) {
+      var b = ean13(code), d = b.digits;
+      var numTop = bottomEdge - numH;
+      var barTop = numTop - bcSvgH - mm(0.5);
+      var barX = (cv.width - bcW) / 2, mw = bcW / 95;
+      for (var i = 0; i < b.bits.length; i++) {
+        if (b.bits[i] === "1") g.fillRect(barX + i * mw, barTop, Math.ceil(mw * 100) / 100 + 0.3, bcSvgH);
+      }
+      g.font = "normal " + numPx + "px 'Courier New', monospace";
+      if ("letterSpacing" in g) g.letterSpacing = (numPx * 0.14) + "px";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(d[0] + " " + d.slice(1, 7) + " " + d.slice(7), cx, numTop + numH / 2);
+    }
     return cv;
   }
-  function tagHTML(t, code, scale) {
+
+  function tagHTML(t, code, scale, forPrint) {
     scale = scale || 1;
     var TW = t.w || 60, TH = t.h || 45, ub = (TW / 60 + TH / 45) / 2;
     var w = TW * scale, h = TH * scale, u = ub * scale;
@@ -338,9 +392,30 @@
       if (l.showKey) return '<div class="row' + (l.price ? " price" : "") + '"><span class="k">' + esc(l.k) + ': </span><span class="v">' + esc(l.v) + "</span></div>";
       return '<div class="row">' + esc(l.v) + "</div>";
     }).join("");
+
+    var mktHtml = "";
+    var mktTrim = (state.marketingText || "").trim();
+    if (mktTrim) {
+      mktHtml = '<div class="mkt">' + esc(mktTrim).replace(/\n/g, '<br>') + '</div>';
+    }
+
+    var bcHtml = "";
+    if (forPrint) {
+      if (state.showBarcode) {
+        bcHtml = '<div class="bc">' + b.svg + '<div class="num">' + d[0] + " " + d.slice(1, 7) + " " + d.slice(7) + "</div></div>";
+      }
+    } else {
+      if (state.showBarcode) {
+        bcHtml = '<div class="bc" onclick="toggleBC()">' + b.svg + '<div class="num">' + d[0] + " " + d.slice(1, 7) + " " + d.slice(7) + "</div></div>";
+      } else {
+        bcHtml = '<div class="bc-off" onclick="toggleBC()"><span class="bc-off-hint">tap for barcode</span></div>';
+      }
+    }
+
     return '<div class="tag" style="--w:' + w + "mm;--h:" + h + "mm;--u:" + u.toFixed(3) + ";--ss:" + shopScale(state.shop, TW, ub).toFixed(3) + '"><div class="frame">' +
       '<div class="shop">' + esc(state.shop) + "</div>" + rows +
-      '<div class="bc">' + b.svg + '<div class="num">' + d[0] + " " + d.slice(1, 7) + " " + d.slice(7) + "</div></div></div></div>";
+      '<div class="bottom">' + mktHtml + bcHtml + '</div>' +
+      "</div></div>";
   }
 
   // ---------- size chips ----------
@@ -401,6 +476,7 @@
     $("typeName").value = t.name; $("price").value = t.price; $("cost").value = t.cost;
     $("size").value = t.size; $("brand").value = t.brand;
     $("shop").value = state.shop; $("currency").value = state.currency;
+    $("marketingText").value = state.marketingText || "";
     $("w").value = t.w || 60; $("h").value = t.h || 45; $("copies").value = state.copies; $("layout").value = state.layout;
     $("date").value = dateISO;
     $("barcode").value = typedCode;
@@ -410,7 +486,7 @@
     var code = typedCode ? codeFor(typedCode) : previewCode;
     var avail = Math.min(440, Math.max(200, window.innerWidth - 90));
     var scale = Math.min(3, avail / ((cur().w || 60) * 3.78));
-    $("preview").innerHTML = tagHTML(cur(), code, scale);
+    $("preview").innerHTML = tagHTML(cur(), code, scale, false);
   }
   function refresh(tabs) { if (tabs) renderTabs(); renderPreview(); save(); }
 
@@ -424,6 +500,7 @@
   bindText("brand", function (v) { cur().brand = v; });
   bindText("shop", function (v) { state.shop = v; });
   bindText("currency", function (v) { state.currency = v; });
+  bindText("marketingText", function (v) { state.marketingText = v; });
   bindText("w", function (v) { cur().w = Math.max(20, Math.min(200, +v || 60)); syncPreset(); });
   bindText("h", function (v) { cur().h = Math.max(15, Math.min(200, +v || 45)); syncPreset(); });
   bindText("copies", function (v) { state.copies = Math.max(1, Math.min(500, Math.floor(+v) || 1)); });
@@ -465,7 +542,7 @@
   function buildSheet() {
     var t = cur(), html = "", i;
     for (i = 0; i < state.copies; i++) {
-      html += tagHTML(t, typedCode ? codeFor(typedCode) : randDigits(12), 1);
+      html += tagHTML(t, typedCode ? codeFor(typedCode) : randDigits(12), 1, true);
     }
     var sheet = $("sheet");
     sheet.className = state.layout === "roll" ? "roll" : "";
